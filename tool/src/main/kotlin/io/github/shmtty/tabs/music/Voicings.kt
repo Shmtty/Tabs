@@ -164,12 +164,21 @@ object Voicings {
         return first..last
     }
 
+    /** Drops a barre when every fretted note sits on its fret and four fingers or fewer would do. */
+    fun withoutNeedlessBarre(shape: Shape): Shape {
+        val fretted = shape.frets.filter { it > 0 }
+        val needless = shape.barres.size == 1 && fretted.size <= 4 && fretted.all { it == shape.barres[0].fret }
+        return if (needless) shape.copy(barres = emptyList()) else shape
+    }
+
     fun withBarres(frets: List<Int>): Shape {
         val fretted = frets.filter { it > 0 }
         if (fretted.isEmpty()) return Shape(frets)
         val lo = fretted.min()
         val span = barreSpan(frets, lo)
-        val useBarre = span != null && (frets.count { it == lo } >= 3 || fretted.size > 4)
+        // only when it's needed: more than four notes to fret, or other fingers busy above it.
+        // Three notes on one fret and nothing else (A = x02220) is played with three fingers.
+        val useBarre = span != null && (fretted.size > 4 || (frets.count { it == lo } >= 3 && fretted.any { it > lo }))
         return Shape(frets, if (useBarre) listOf(Barre(lo, span!!.first, span.last)) else emptyList())
     }
 }

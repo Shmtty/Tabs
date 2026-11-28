@@ -163,6 +163,23 @@ class MusicTest {
         }
     }
 
+    @Test fun barresOnlyWhenNeeded() {
+        fun barre(frets: String) = Voicings.withBarres(frets.map { if (it == 'x') -1 else it.digitToInt() }).barres.isNotEmpty()
+        assertTrue(!barre("x02220"), "A uses three fingers")
+        assertTrue(!barre("2220"), "ukulele D uses three fingers")
+        assertTrue(barre("133211"), "F")
+        assertTrue(barre("x24442"), "B")
+        assertTrue(barre("4222"), "ukulele Bm")
+        val a = Voicings.shapes(Theory.parse("A")!!, Instrument.Guitar, null).first()
+        assertEquals(listOf(-1, 0, 2, 2, 2, 0), a.frets)
+        assertTrue(a.barres.isEmpty())
+        // an old saved A with a barre loses it; a real barre stays
+        val oldA = io.github.shmtty.tabs.music.Shape(listOf(-1, 0, 2, 2, 2, 0), listOf(io.github.shmtty.tabs.music.Barre(2, 2, 4)))
+        assertTrue(Voicings.withoutNeedlessBarre(oldA).barres.isEmpty())
+        val f = Voicings.withBarres(listOf(1, 3, 3, 2, 1, 1))
+        assertEquals(f, Voicings.withoutNeedlessBarre(f))
+    }
+
     @Test fun shortLinesAreUntouched() {
         val src = "[ch]C[/ch]  [ch]G[/ch]\nshort line"
         assertEquals(Sheet.render(src, 0).text, Sheet.render(src, 0, columns = 40).text)

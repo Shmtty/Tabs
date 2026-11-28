@@ -16,7 +16,7 @@ Chords, tabs and chord shapes for the Light Phone III. Built with the [Light SDK
 - **Auto-scroll:** tap the sheet to start or stop. The volume keys change the speed while it runs.
 - **Capo:** tap "Capo: 2nd Fret" to switch to the chords you'd play with no capo, and back.
 - **Chord shapes:** tap any chord for guitar, ukulele or piano fingerings. Tap a diagram for other voicings.
-- **Strum patterns:** tap the tuning to see the song's strum pattern, if it has one.
+- **Strum patterns:** tap the song title to see the song's strum pattern, if it has one.
 - **Favorites:** tap the heart to save a song on the phone. Favorites open without a connection.
 - **Circle of fifths:** spin the wheel, tap a key to see its seven chords by scale degree, or tap the middle to look up any chord by name ("A flat minor", "C maj 7", "D/F#"…).
 

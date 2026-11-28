@@ -169,6 +169,8 @@ class SongScreen(sealedActivity: SealedLightActivity, private val ref: SongRef) 
                     center = LightTopBarCenter.TwoLineDetail(
                         (song?.ref ?: ref).song,
                         (song?.ref ?: ref).artist,
+                        // tap the title for the strum pattern, when the song has one
+                        onClick = song?.takeIf { it.strums.isNotEmpty() }?.let { s -> { navigateTo({ StrumScreen(it, s) }) } },
                     ),
                     rightButton = if (song != null) heartButton(favorite) { viewModel.toggleFavorite() } else null,
                 )
@@ -183,7 +185,7 @@ class SongScreen(sealedActivity: SealedLightActivity, private val ref: SongRef) 
                             content = l.song.content,
                             shift = shift,
                             scroll = viewModel.sheetScroll,
-                            speedDp = 6 + settings.scrollSpeed * 6,
+                            speedDp = 3 + settings.scrollSpeed * 3,
                             scrolling = scrolling,
                             onChord = { name ->
                                 navigateTo({
@@ -203,7 +205,6 @@ class SongScreen(sealedActivity: SealedLightActivity, private val ref: SongRef) 
                             InfoRow(
                                 song = l.song,
                                 capoOn = prefs.capoOn,
-                                onTuning = if (l.song.strums.isNotEmpty()) ({ navigateTo({ StrumScreen(it, l.song) }) }) else null,
                                 onToggleCapo = viewModel::toggleCapo,
                             )
                         }
@@ -214,10 +215,10 @@ class SongScreen(sealedActivity: SealedLightActivity, private val ref: SongRef) 
     }
 }
 
-// ---- top of the sheet: tuning (tap for strum) on the left, capo switch on the right --------------------------
+// ---- top of the sheet: tuning on the left, capo switch on the right --------------------------
 
 @Composable
-private fun InfoRow(song: Song, capoOn: Boolean, onTuning: (() -> Unit)?, onToggleCapo: () -> Unit) {
+private fun InfoRow(song: Song, capoOn: Boolean, onToggleCapo: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -238,7 +239,6 @@ private fun InfoRow(song: Song, capoOn: Boolean, onTuning: (() -> Unit)?, onTogg
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
-                .let { if (onTuning != null) it.lightClickable(onClick = onTuning) else it }
                 .padding(vertical = 0.3f.gridUnitsAsDp()),
         )
         // "Capo: 2nd Fret" ⇄ "Capo: No capo". Songs without a capo just say "No capo".

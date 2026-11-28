@@ -151,7 +151,9 @@ class SongSource {
                     val s2 = n - 1 - (bo.int("lastString") ?: 0)
                     Barre(fret, minOf(s1, s2), maxOf(s1, s2))
                 }
-                if (barres.isEmpty()) Voicings.withBarres(frets) else Shape(frets, barres)
+                // with fingering given, an empty barre list means "no barre" (e.g. A = three fingers)
+                val fingered = o.arr("fingers").any { ((it as? JsonPrimitive)?.intOrNull ?: 0) > 0 }
+                if (barres.isEmpty() && !fingered) Voicings.withBarres(frets) else Shape(frets, barres)
             }.take(4)
             if (shapes.isNotEmpty()) out[name] = shapes
         }

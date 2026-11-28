@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import io.github.shmtty.tabs.music.Instrument
+import io.github.shmtty.tabs.music.Voicings
 import com.thelightphone.sdk.SealedLightContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -93,7 +94,14 @@ class Library private constructor(filesDir: File, private val store: DataStore<P
     suspend fun loadFavorite(id: Long): Song? = withContext(Dispatchers.IO) {
         favFile(id).takeIf { it.isFile }?.let { f ->
             runCatching { json.decodeFromString(Song.serializer(), f.readText()) }.getOrNull()
-        }?.let { s -> s.copy(ref = s.ref.cleaned(), content = SongSource.cleanText(s.content)) }
+        }?.let { s ->
+            s.copy(
+                ref = s.ref.cleaned(),
+                content = SongSource.cleanText(s.content),
+                // favorites saved by 1.0.x can carry a barre on A-type shapes; drop it
+                shapes = s.shapes.mapValues { (_, list) -> list.map(Voicings::withoutNeedlessBarre) },
+            )
+        }
     }
 
     suspend fun addFavorite(song: Song) = withContext(Dispatchers.IO) {
