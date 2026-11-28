@@ -23,7 +23,7 @@ object Sheet {
             get() = chords.isNotEmpty() && run {
                 val b = StringBuilder(text)
                 chords.forEach { for (i in it.start until minOf(it.end, b.length)) b.setCharAt(i, ' ') }
-                b.isBlank()
+                b.split(' ').all { it.isEmpty() || isMark(it) }
             }
         val isStaff: Boolean get() = STAFF.containsMatchIn(text)
 
@@ -40,6 +40,42 @@ object Sheet {
     private val CH = Regex("\\[ch](.*?)\\[/ch]")
     private val SECTION = Regex("^\\s*\\[([^\\[\\]]{1,40})]\\s*$")
     private val STAFF = Regex("^\\s*[A-Ga-g][#b]?\\s*\\|")
+    private val TOKEN = Regex("\\S+")
+
+    // what authors put on a chord line besides chords: "x2", "(2x)", "*", "=", "|", "(Cesura)", "N.C."
+    private val REPEAT = Regex("^\\(?[x×]?\\d{1,2}[x×]?\\)?$", RegexOption.IGNORE_CASE)
+    private val SYMBOLS = Regex("^[^\\p{L}\\p{N}]+$")
+    private val NOTE = Regex("^\\([^()]{1,20}\\)$")
+    private val NO_CHORD = Regex("^\\(?N\\.?C\\.?\\)?$")
+    private val LOOSE_CHORD = Regex("^[A-G][#b♯♭]?\\S*$")
+
+    private fun isMark(t: String) =
+        REPEAT.matches(t) || SYMBOLS.matches(t) || NOTE.matches(t) || NO_CHORD.matches(t)
+
+    /** A chord the author typed without [ch] tags, like "G13sus4/E". */
+    private fun isLooseChord(t: String) = LOOSE_CHORD.matches(t) && Theory.parse(t) != null
+
+    /**
+     * On a line that already has tagged chords, tag the ones the author left untagged, as long
+     * as everything else on the line is a chord or a mark. Lyric lines are left alone.
+     */
+    private fun tagLooseChords(line: String): String {
+        if (!line.contains("[ch]")) return line
+        val tokens = CH.split(line).flatMap { g -> TOKEN.findAll(g).map { it.value }.toList() }
+        if (tokens.none { isLooseChord(it) } || !tokens.all { isMark(it) || isLooseChord(it) }) return line
+        val out = StringBuilder()
+        fun gap(g: String) {
+            out.append(TOKEN.replace(g) { if (isLooseChord(it.value)) "[ch]${it.value}[/ch]" else it.value })
+        }
+        var last = 0
+        for (m in CH.findAll(line)) {
+            gap(line.substring(last, m.range.first))
+            out.append(m.value)
+            last = m.range.last + 1
+        }
+        gap(line.substring(last))
+        return out.toString()
+    }
 
     /** [columns] = characters that fit on screen; 0 means never wrap. */
     fun render(content: String, semis: Int, columns: Int = 0): Rendered {
@@ -64,7 +100,8 @@ object Sheet {
         return Rendered(out.toString(), chords, sections, names.toList())
     }
 
-    private fun parseLine(line: String, semis: Int, names: MutableSet<String>): Line {
+    private fun parseLine(rawLine: String, semis: Int, names: MutableSet<String>): Line {
+        val line = tagLooseChords(rawLine)
         val section = SECTION.matchEntire(line)
         if (section != null && !line.contains("[ch]")) {
             return Line(section.groupValues[1].trim().uppercase(), section = true)

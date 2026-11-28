@@ -126,6 +126,7 @@ object Theory {
                 eat("add9", "add2") -> ext += 14
                 eat("add11", "add4") -> ext += if (third == null) 5 else 17
                 eat("add13", "add6") -> ext += 9
+                s.startsWith("add") && s.length > 3 && s[3] in "#b+-" -> s = s.substring(3) // "add#5" = "#5"
                 eat("b5", "-5") -> fifth = 6
                 eat("#5", "+5") -> fifth = 8
                 eat("b9", "-9") -> { if (seventh == null) seventh = 10; ext += 13 }

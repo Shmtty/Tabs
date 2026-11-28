@@ -139,6 +139,30 @@ class MusicTest {
         assertEquals(listOf("e|", "B|", "G|", "D|", "A|", "E|"), lines.take(6).map { it.take(2) })
     }
 
+    @Test fun tagsChordsTheAuthorLeftUntagged() {
+        val r = Sheet.render("[ch]G[/ch]   G13sus4/E   [ch]D9[/ch]  Em7add#5", 2)
+        assertEquals(listOf("A", "A13sus4/F#", "E9", "F#m7add#5"), r.chords.map { it.name })
+        // a lyric line next to a chord is not touched
+        val lyric = Sheet.render("[ch]G[/ch] Go tell it", 2)
+        assertEquals(listOf("A"), lyric.chords.map { it.name })
+        assertTrue(lyric.text.endsWith("Go tell it"))
+        for (name in listOf("Em7add#5", "G13sus4/E")) {
+            assertTrue(Voicings.shapes(Theory.parse(name)!!, Instrument.Guitar, null).isNotEmpty(), name)
+        }
+    }
+
+    @Test fun marksOnAChordLineKeepItWithItsLyric() {
+        for (mark in listOf("x2", "(2x)", "4x", "*", "=", "(Cesura)", "N.C.")) {
+            val src = "[ch]G[/ch]          [ch]D[/ch]             [ch]Em[/ch]  $mark\none two three four five six seven eight nine"
+            val r = Sheet.render(src, 0, columns = 20)
+            val lines = r.text.split('\n')
+            // chord line, lyric, chord line, lyric...: no lyric piece without its chords above
+            assertTrue(lines[0].startsWith("G") && lines[1].startsWith("one"), "$mark: $lines")
+            assertTrue(lines.all { it.length <= 20 }, "$mark: $lines")
+            assertEquals(listOf("G", "D", "Em"), r.chords.map { it.name }, mark)
+        }
+    }
+
     @Test fun shortLinesAreUntouched() {
         val src = "[ch]C[/ch]  [ch]G[/ch]\nshort line"
         assertEquals(Sheet.render(src, 0).text, Sheet.render(src, 0, columns = 40).text)
